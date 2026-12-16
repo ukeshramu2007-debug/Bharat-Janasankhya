@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bharat Janasankhya – India Population Calculator</title>
+<meta name="claude:search" content="A responsive India population calculator and projection model. Enter a growth rate or birth, death and migration rates, pick a target year, and see the projected population, density, doubling time, a chart and a year-by-year table. Includes a live population counter and a state-wise estimator based on Census 2011. Saffron, white and green colour theme with a sticky navigation bar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --saffron:#f58220; --saffron-d:#c9650c; --green:#138808; --green-d:#0d6a05; --navy:#0b2a6b;
+  --bg:#fffaf3; --surface:#ffffff; --text:#1b2238; --muted:#5b6379; --line:#eadfce;
+  --hero1:#0b2a6b; --hero2:#1a46a8; --chart-grid:#e6dccb;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1426; --surface:#172041; --text:#f1f3fa; --muted:#a8b0c9; --line:#2a3560;
+    --hero1:#070d20; --hero2:#12276b; --chart-grid:#2a3560; --navy:#9db8ff;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1426; --surface:#172041; --text:#f1f3fa; --muted:#a8b0c9; --line:#2a3560;
+  --hero1:#070d20; --hero2:#12276b; --chart-grid:#2a3560; --navy:#9db8ff;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:auto;scroll-behavior:smooth;scroll-padding-top:calc(env(safe-area-inset-top,0px) + 76px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui,sans-serif;line-height:1.6;font-size:17px}
+h1,h2,h3{font-family:'Bricolage Grotesque','DM Sans',system-ui,sans-serif;line-height:1.15;margin:0 0 .5em}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--saffron);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+
+/* Navigation */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--navy);z-index:60}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:linear-gradient(90deg,#0b2a6b,#14398f);box-shadow:0 3px 0 var(--saffron),0 6px 0 var(--green)}
+nav{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:1.2rem}
+.brand i{width:30px;height:30px;border-radius:50%;background:conic-gradient(var(--saffron) 0 33%,#fff 0 66%,var(--green) 0);border:2px solid #fff}
+.links{display:flex;gap:6px;list-style:none;margin:0;padding:0;align-items:center}
+.links a{display:block;padding:9px 15px;border-radius:999px;color:#e8eeff;text-decoration:none;font-weight:500;transition:background .2s,color .2s}
+.links a:hover,.links a.active{background:var(--saffron);color:#fff}
+.links button{background:transparent;border:1.5px solid #ffffff66;color:#fff;border-radius:999px;padding:7px 13px;cursor:pointer;font:inherit}
+.burger{display:none;background:none;border:0;color:#fff;font-size:1.7rem;cursor:pointer;padding:6px 10px}
+@media (max-width:760px){
+  .burger{display:block}
+  .links{position:absolute;left:0;right:0;top:64px;flex-direction:column;align-items:stretch;background:#0b2a6b;padding:12px 20px 18px;gap:4px;display:none;border-bottom:4px solid var(--green)}
+  .links.open{display:flex}
+  .links a{padding:12px 14px}
+}
+
+/* Hero */
+.hero{background:linear-gradient(135deg,var(--hero1),var(--hero2));color:#fff;padding:64px 0 72px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-90px;bottom:-110px;width:340px;height:340px;border-radius:50%;border:34px solid #ffffff14;box-shadow:0 0 0 34px #ff99331f}
+.hero .wrap{position:relative;z-index:1}
+.hero h1{font-size:clamp(2rem,5.5vw,3.6rem);font-weight:800;max-width:15ch}
+.hero p{max-width:52ch;color:#dbe4ff;font-size:1.1rem}
+.counter{display:inline-block;margin-top:14px;background:#ffffff14;border:1px solid #ffffff33;border-radius:18px;padding:18px 26px}
+.counter small{display:block;color:#ffd7a8;font-size:.9rem}
+.counter strong{font-family:'Bricolage Grotesque',sans-serif;font-size:clamp(1.8rem,6vw,3.2rem);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.cta{display:inline-block;margin:22px 0 0 14px;background:var(--saffron);color:#fff;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:700}
+.cta:hover{background:var(--saffron-d)}
+
+section{padding:64px 0}
+section h2{font-size:clamp(1.6rem,3.5vw,2.2rem);color:var(--navy)}
+.lead{color:var(--muted);max-width:60ch;margin-bottom:28px}
+
+/* Calculator */
+.grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 8px 28px #0b2a6b14}
+.tabs{display:flex;background:var(--bg);border-radius:999px;padding:4px;margin-bottom:18px;border:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:9px 6px;border-radius:999px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer}
+.tabs button.on{background:var(--green);color:#fff}
+label{display:block;font-weight:700;font-size:.92rem;margin:14px 0 5px}
+input,select{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:var(--bg);color:var(--text)}
+input:focus,select:focus{border-color:var(--saffron);outline:none;box-shadow:0 0 0 3px #f5822033}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{width:100%;margin-top:20px;padding:14px;border:0;border-radius:14px;background:linear-gradient(90deg,var(--saffron),#ff9f4a);color:#fff;font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer}
+.btn:hover{filter:brightness(.95)}
+.hint{font-size:.82rem;color:var(--muted);margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.stat{border-radius:16px;padding:16px;color:#fff}
+.stat:nth-child(1){background:var(--navy);background:#0b2a6b}
+.stat:nth-child(2){background:var(--saffron-d)}
+.stat:nth-child(3){background:var(--green-d)}
+.stat:nth-child(4){background:#5b3a9a}
+.stat:nth-child(5){background:#b02a5b}
+.stat span{display:block;font-size:.82rem;opacity:.85}
+.stat b{font-family:'Bricolage Grotesque',sans-serif;font-size:1.45rem;word-break:break-word}
+canvas{width:100%;height:280px;display:block}
+.tablebox{max-height:300px;overflow:auto;margin-top:18px;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+thead th{position:sticky;top:0;background:var(--navy);color:#fff}
+:root[data-theme="dark"] thead th{color:#0e1426}
+.err{color:#c0262d;font-weight:700;margin-top:10px;min-height:1.2em}
+
+/* States */
+.bars{margin-top:20px}
+.bar{display:grid;grid-template-columns:130px 1fr 92px;gap:10px;align-items:center;margin:7px 0;font-size:.92rem}
+.bar div{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--saffron),var(--green))}
+@media (max-width:520px){.bar{grid-template-columns:90px 1fr 70px;font-size:.8rem}}
+
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;margin-bottom:24px}
+.card h3{font-size:1.2rem;color:var(--navy)}
+.age{display:flex;height:46px;border-radius:12px;overflow:hidden;color:#fff;font-weight:700;margin:14px 0}
+.age span{display:flex;align-items:center;justify-content:center;min-width:0;font-size:.85rem}
+.bar.hb{grid-template-columns:48px 1fr 118px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.fact{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--saffron);border-radius:14px;padding:14px 16px}
+.fact:nth-child(even){border-left-color:var(--green)}
+.fact b{display:block;font-family:'Bricolage Grotesque',sans-serif;font-size:1.5rem;color:var(--navy)}
+.fact span{color:var(--muted);font-size:.9rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chips button{border:1.5px solid var(--line);background:var(--surface);color:var(--text);padding:9px 18px;border-radius:999px;font:inherit;font-weight:700;cursor:pointer}
+.chips button.on{background:var(--green);border-color:var(--green);color:#fff}
+.wx{border-radius:26px;padding:28px;color:#fff;display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;box-shadow:0 14px 36px #0b2a6b33;text-shadow:0 1px 3px #0003}
+.wx.clear{background:linear-gradient(135deg,#d9650c,#f58220 55%,#f2a43a)}
+.wx.pc{background:linear-gradient(135deg,#14398f,#3f7be0 55%,#e9923a)}
+.wx.cloudy{background:linear-gradient(135deg,#2f3a5c,#5b6c9a)}
+.wx-t{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:clamp(3.2rem,11vw,5.4rem);line-height:1}
+.wx-ico{font-size:clamp(4rem,14vw,7rem);line-height:1}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pills span{background:#ffffff26;border:1px solid #ffffff40;border-radius:999px;padding:5px 13px;font-size:.88rem}
+.fc{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:16px}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.day i{font-style:normal;font-size:1.8rem}.day small{color:var(--muted)}
+.degbtn{border:1.5px solid var(--saffron);background:none;color:var(--saffron-d);border-radius:999px;padding:4px 12px;font:inherit;font-weight:700;cursor:pointer;margin-left:6px}
+@media (max-width:760px){.fc{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:96px;overflow-x:auto;padding-bottom:6px}.wx{grid-template-columns:1fr}}
+.alertbox{background:var(--surface);border:1px solid var(--line);border-left:6px solid #c0262d;border-radius:14px;padding:16px 20px;margin-bottom:20px}
+.alertbox p{margin:8px 0 0}
+.mon{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:14px 0 4px}
+.mon span{text-align:center;padding:8px 0;border-radius:8px;font-size:.8rem;font-weight:700;background:var(--line);color:var(--muted)}
+.mon .l1{background:#f7c98a;color:#5a3300}.mon .l2{background:#c9650c;color:#fff}.mon .now{outline:3px solid var(--navy);outline-offset:1px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:16px}
+.steps>div{background:var(--bg);border-radius:14px;padding:14px 16px;border-top:5px solid var(--saffron)}
+.steps>div:nth-child(2){border-top-color:#c0262d}.steps>div:nth-child(3){border-top-color:var(--green)}
+.steps ul{padding-left:18px;margin:8px 0 0}.steps li{margin-bottom:6px}
+.bag label{display:flex;gap:10px;align-items:center;font-weight:500;margin:8px 0}.bag input{width:auto}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+@media (min-width:761px){.links a{padding:9px 11px}}
+#nowd ol{padding-left:22px;margin:10px 0 0}#nowd li{margin-bottom:9px}
+.fa p{margin:0 0 10px}
+.plan{white-space:pre-wrap;background:var(--bg);border:1.5px dashed var(--saffron);border-radius:12px;padding:12px 14px;margin-top:16px}
+#nev li{margin-bottom:8px}
+footer{background:#0b2a6b;color:#cfd9f7;padding:30px 0;border-top:5px solid var(--saffron);text-align:center;font-size:.92rem}
+footer p{margin:4px 0}
+.about ul{padding-left:20px;max-width:70ch}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav aria-label="Main">
+      <a class="brand" href="#home"><i></i>Bharat Janasankhya</a>
+      <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false">☰</button>
+      <ul class="links" id="links">
+        <li><a href="#home" class="active">Home</a></li>
+        <li><a href="#calculator">Calculator</a></li>
+        <li><a href="#weather">Weather</a></li>
+        <li><a href="#states">States</a></li>
+        <li><a href="#safety">Safety</a></li>
+        <li><a href="#insights">Insights</a></li>
+        <li><a href="#about">Method</a></li>
+        <li><button id="theme" aria-label="Switch colour theme">Theme</button></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero" id="home" style="padding-top:64px">
+  <div class="wrap">
+    <h1>How many people live in India?</h1>
+    <p>See a live estimate of India’s population today, then project it to any year with a simple growth model you control.</p>
+    <div class="counter" aria-live="off"><small>Estimated population right now</small><strong id="live">–</strong>
+      <small id="pace" style="margin-top:6px"></small></div>
+    <a class="cta" href="#calculator">Calculate a projection</a>
+  </div>
+</section>
+
+<section id="calculator">
+  <div class="wrap">
+    <h2>Population calculator</h2>
+    <p class="lead">Choose a model, adjust the numbers, and see the result. Defaults use an estimate of 1,463.9 million people at the start of 2025.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="tabs" role="tablist">
+          <button class="on" id="tab-rate" role="tab">Growth rate</button>
+          <button id="tab-vital" role="tab">Births &amp; deaths</button>
+        </div>
+        <label for="p0">Starting population</label>
+        <input id="p0" type="number" value="1463865525" min="1">
+        <div class="row2">
+          <div><label for="y0">Start year</label><input id="y0" type="number" value="2025"></div>
+          <div><label for="y1">Target year</label><input id="y1" type="number" value="2050"></div>
+        </div>
+        <div id="m-rate">
+          <label for="gr">Annual growth rate (%)</label>
+          <input id="gr" type="number" step="0.01" value="0.89">
+          <p class="hint">Growth rate has been falling; try a lower value to see its effect.</p>
+        </div>
+        <div id="m-vital" hidden>
+          <div class="row2">
+            <div><label for="br">Births per 1,000</label><input id="br" type="number" step="0.1" value="16.3"></div>
+            <div><label for="dr">Deaths per 1,000</label><input id="dr" type="number" step="0.1" value="7.3"></div>
+          </div>
+          <label for="mr">Net migration per 1,000</label>
+          <input id="mr" type="number" step="0.01" value="-0.1">
+          <p class="hint">Growth = (births − deaths + migration) ÷ 10 per cent per year.</p>
+        </div>
+        <label for="area">Land area (km²)</label>
+        <input id="area" type="number" value="3287263">
+        <label for="dg">Yearly fall in growth rate (percentage points)</label>
+        <input id="dg" type="number" step="0.01" value="0.02">
+        <p class="hint">0.02 means growth slows by 0.02 points each year. Use 0 for a constant rate.</p>
+        <label for="tg">Milestone to reach (millions)</label>
+        <input id="tg" type="number" value="1600">
+        <button class="btn" id="go">Calculate population</button>
+        <div class="err" id="err" role="alert"></div>
+      </div>
+
+      <div class="card">
+        <div class="stats">
+          <div class="stat"><span>Population in <em id="ty">2050</em></span><b id="o1">–</b></div>
+          <div class="stat"><span>Change from start</span><b id="o2">–</b></div>
+          <div class="stat"><span>People per km²</span><b id="o3">–</b></div>
+          <div class="stat"><span>Doubling time (start rate)</span><b id="o4">–</b></div>
+          <div class="stat"><span>Reaches <em id="tgl">1,600</em> M in</span><b id="o5">–</b></div>
+        </div>
+        <canvas id="chart" role="img" aria-label="Line chart of projected population by year"></canvas>
+        <p class="hint">Solid orange line: your model. Dashed lines: scenarios with growth 0.3 points lower (blue) and higher (green).</p>
+        <div class="tablebox"><table><thead><tr><th>Year</th><th>Population</th><th>Added that year</th></tr></thead><tbody id="rows"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="weather" style="background:linear-gradient(180deg,var(--bg),var(--surface))">
+  <div class="wrap">
+    <h2>India weather</h2>
+    <p class="lead">Pick a big city to see today’s weather and the next week. Each city also shows its Census 2011 population.</p>
+    <div class="chips" id="chips"></div>
+    <div class="wx" id="wx"></div>
+    <div class="fc" id="fc"></div>
+    <p class="hint" style="margin-top:14px">This is a snapshot taken on 16 December 2026. Published pages can’t fetch live weather, so ask Claude to refresh it. <button class="degbtn" id="deg">Show °F</button></p>
+  </div>
+</section>
+
+<section id="states" style="background:var(--surface)">
+  <div class="wrap">
+    <h2>State estimator</h2>
+    <p class="lead">States start from their Census 2011 counts. Pick a state, set a yearly growth rate, and project it forward. This is an illustration, not an official estimate.</p>
+    <div class="grid">
+      <div class="card">
+        <label for="st">State</label><select id="st"></select>
+        <label for="sg">Annual growth rate (%)</label><input id="sg" type="number" step="0.01" value="1.0">
+        <label for="sy">Target year</label><input id="sy" type="number" value="2030">
+        <button class="btn" id="sgo">Project state</button>
+        <p class="hint" id="sres" style="font-size:1rem;color:var(--text);margin-top:16px"></p>
+      </div>
+      <div class="card"><b>Largest states, Census 2011 (millions)</b><div class="bars" id="bars"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="safety">
+  <div class="wrap">
+    <h2>Disaster safety guide</h2>
+    <p class="lead">Exact days can’t be predicted for most disasters, but India’s danger seasons are well known. Pick a hazard to see when it is most likely and what to do before, during and after.</p>
+    <div class="alertbox">
+      <b>Latest news found (11 December 2026)</b>
+      <p>Severe Cyclonic Storm Kaani crossed the Maldives. Mainland Tamil Nadu was spared heavy rain, but IMD warned of squally winds and rough seas off south Tamil Nadu, with a fishermen warning until 14 December. This northeast monsoon has already had four cyclones: Arnab, Murasu, Akvan and Kaani. Check mausam.imd.gov.in for today’s status.</p>
+      <p><b>Chennai at a glance:</b> cyclone and flood risk is highest from October to December, heat from April to June, and the coast can face tsunami or storm surge. Earthquake risk is moderate (seismic zone III).</p>
+    </div>
+    <div class="chips" id="hz"></div>
+    <div class="card" id="hzc"></div>
+    <h3 style="margin-top:34px">If it is happening now</h3>
+    <p class="lead" style="margin-bottom:14px">Pick your situation and follow the steps in order. If anyone is in danger, call 112 first.</p>
+    <div class="chips" id="nowc"></div>
+    <div class="card" id="nowd"></div>
+    <div class="grid2" style="margin-top:28px">
+      <div class="card"><h3>First aid basics</h3><div id="fa"></div></div>
+      <div class="card"><h3>Family emergency plan</h3>
+        <label for="fp1">Meeting place near home</label><input id="fp1" placeholder="For example, the school ground on our street">
+        <label for="fp2">Meeting place outside your area</label><input id="fp2">
+        <label for="fp3">Relative outside the city (name and number)</label><input id="fp3">
+        <label for="fp4">Medical needs in the family</label><input id="fp4">
+        <div class="plan" id="plan"></div>
+        <p class="hint">Saved only in this browser. Share it with everyone at home.</p>
+      </div>
+      <div class="card"><h3>Never do these</h3><ul id="nev"></ul></div>
+    </div>
+    <div class="grid2" style="margin-top:24px">
+      <div class="card bag"><h3>Go-bag checklist</h3><div id="bag"></div><p class="hint" id="bagn"></p></div>
+      <div class="card"><h3>Emergency numbers (India)</h3>
+        <div class="nums">
+          <div class="fact"><b>112</b><span>All emergencies</span></div>
+          <div class="fact"><b>108</b><span>Ambulance</span></div>
+          <div class="fact"><b>101</b><span>Fire</span></div>
+          <div class="fact"><b>100</b><span>Police</span></div>
+          <div class="fact"><b>1078</b><span>Disaster management helpline</span></div>
+          <div class="fact"><b>1070 / 1077</b><span>Tamil Nadu state and district control rooms</span></div>
+        </div>
+        <p class="hint">Save these in your phone. Confirm local numbers on your state disaster management site.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="insights">
+  <div class="wrap">
+    <h2>Insights and details</h2>
+    <p class="lead">These panels follow the target year you calculated. Age shares and facts are rounded estimates for illustration.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>Age structure in <span id="agey">2050</span></h3>
+        <div class="age" id="age"></div>
+        <p id="agen"></p>
+        <p class="hint">Orange is 0–14, green is 15–64, purple is 65 and over. Shares move from about 24.5, 68.5 and 7 per cent in 2025 to 18, 67 and 15 per cent by 2050.</p>
+      </div>
+      <div class="card">
+        <h3>India and China</h3>
+        <p id="cmp"></p>
+        <p class="hint">Assumes China has 1,416 M people in 2025 and shrinks 0.25% a year.</p>
+        <h3 style="margin-top:22px">Census history</h3>
+        <div id="hist"></div>
+      </div>
+    </div>
+    <div class="facts">
+      <div class="fact"><b>943</b><span>females per 1,000 males (Census 2011)</span></div>
+      <div class="fact"><b>74%</b><span>literacy rate (Census 2011)</span></div>
+      <div class="fact"><b>382</b><span>people per km² (Census 2011)</span></div>
+      <div class="fact"><b>about 29</b><span>median age in years</span></div>
+      <div class="fact"><b>about 2.0</b><span>children per woman</span></div>
+      <div class="fact"><b>about 72</b><span>years of life expectancy</span></div>
+      <div class="fact"><b>about 36%</b><span>of people live in towns and cities</span></div>
+      <div class="fact"><b>28 + 8</b><span>states and union territories</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="about" class="about">
+  <div class="wrap">
+    <h2>How the model works</h2>
+    <ul>
+      <li><b>Growth rate model:</b> population = start × (1 + r)<sup>years</sup>, where r is the yearly growth rate.</li>
+      <li><b>Births &amp; deaths model:</b> r is built from the crude birth rate, death rate and net migration per 1,000 people.</li>
+      <li><b>Doubling time:</b> ln(2) ÷ ln(1 + r) years, shown only while growth is positive.</li>
+      <li><b>Live counter:</b> counts up from 1 January 2025 using the growth rate in the calculator’s default.</li>
+      <li>Starting figures are rounded estimates based on UN World Population Prospects 2024 and Census 2011. Check official sources for exact numbers.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><p>Bharat Janasankhya: an India population calculator</p><p>Projections are simple models and not forecasts.</p></div></footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString('en-IN');
+const short=n=>{const a=Math.abs(n);return a>=1e9?(n/1e9).toFixed(3)+' bn':a>=1e6?(n/1e6).toFixed(2)+' M':fmt(n)};
+
+/* Nav */
+$('burger').onclick=()=>{const o=$('links').classList.toggle('open');$('burger').setAttribute('aria-expanded',o)};
+document.querySelectorAll('.links a').forEach(a=>a.onclick=()=>$('links').classList.remove('open'));
+$('theme').onclick=()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark';draw()};
+const secs=[...document.querySelectorAll('main section')];
+addEventListener('scroll',()=>{let c=secs[0].id;secs.forEach(s=>{if(s.getBoundingClientRect().top<140)c=s.id});document.querySelectorAll('.links a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+c))},{passive:true});
+
+/* Live counter */
+const BASE=1463865525, START=Date.UTC(2025,0,1), RATE=0.0089;
+function tick(){const yrs=(Date.now()-START)/31557600000,p=BASE*Math.pow(1+RATE,yrs);$('live').textContent=fmt(p);$('pace').textContent='Net gain of about '+fmt(p*RATE/365)+' people a day and '+fmt(p*RATE/525960)+' a minute'}
+tick();setInterval(tick,200);
+
+/* Model */
+let mode='rate',series=[];
+$('tab-rate').onclick=()=>setMode('rate');$('tab-vital').onclick=()=>setMode('vital');
+function setMode(m){mode=m;$('tab-rate').classList.toggle('on',m==='rate');$('tab-vital').classList.toggle('on',m==='vital');$('m-rate').hidden=m!=='rate';$('m-vital').hidden=m!=='vital'}
+function growth(){return mode==='rate'?+$('gr').value/100:(+$('br').value-+$('dr').value+ +$('mr').value)/1000}
+
+function calc(){
+  const p0=+$('p0').value,y0=Math.round(+$('y0').value),y1=Math.round(+$('y1').value),r=growth(),area=+$('area').value;
+  if(!(p0>0)||!isFinite(y0)||!isFinite(y1)){$('err').textContent='Enter a starting population and valid years.';return}
+  if(y1<y0){$('err').textContent='Target year must be the same as or later than the start year.';return}
+  if(y1-y0>300||r<=-1){$('err').textContent='Choose a range up to 300 years and a growth rate above −100%.';return}
+  $('err').textContent='';
+  const dg=(+$('dg').value||0)/100,run=d=>{let p=p0;const o=[p];for(let y=y0+1;y<=y1;y++){p*=1+Math.max(-.99,r+d-dg*(y-y0-1));o.push(p)}return o},b=run(0),lw=run(-.003),hg=run(.003);
+  series=b.map((p,i)=>({y:y0+i,p,lo:lw[i],hi:hg[i]}));
+  const end=series[series.length-1].p;
+  $('ty').textContent=y1;$('o1').textContent=short(end);
+  const d=end-p0;$('o2').textContent=(d>=0?'+':'−')+short(Math.abs(d));
+  $('o3').textContent=area>0?fmt(end/area):'–';
+  const tg=(+$('tg').value||0)*1e6,hit=series.find(s=>s.p>=tg);$('tgl').textContent=fmt(tg/1e6);$('o5').textContent=hit?String(hit.y):'Not by '+y1;ageView(y1,end);
+  $('o4').textContent=r>0?(Math.log(2)/Math.log(1+r)).toFixed(1)+' years':'No growth';
+  $('rows').innerHTML=series.map((s,i)=>`<tr><td>${s.y}</td><td>${fmt(s.p)}</td><td>${i?fmt(s.p-series[i-1].p):'–'}</td></tr>`).join('');
+  draw();
+}
+function draw(){
+  const c=$('chart');if(!series.length)return;
+  const dpr=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;
+  const x=c.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,w,h);
+  const st=getComputedStyle(document.documentElement),txt=st.getPropertyValue('--muted'),grid=st.getPropertyValue('--chart-grid');
+  const L=58,R=14,T=14,B=30,min=Math.min(...series.map(s=>Math.min(s.p,s.lo))),max=Math.max(...series.map(s=>Math.max(s.p,s.hi))),span=(max-min)||max*0.1||1;
+  const lo=min-span*.1,hi=max+span*.1;
+  const X=i=>L+(series.length>1?i/(series.length-1):.5)*(w-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(h-T-B);
+  x.font='12px DM Sans, sans-serif';x.fillStyle=txt;x.strokeStyle=grid;x.lineWidth=1;
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,yy=Y(v);x.beginPath();x.moveTo(L,yy);x.lineTo(w-R,yy);x.stroke();x.textAlign='right';x.fillText((v/1e6).toFixed(0)+'M',L-6,yy+4)}
+  const n=series.length,step=Math.max(1,Math.ceil(n/6));x.textAlign='center';
+  series.forEach((s,i)=>{if(i%step===0||i===n-1)x.fillText(s.y,X(i),h-9)});
+  const g=x.createLinearGradient(0,T,0,h-B);g.addColorStop(0,'#f5822055');g.addColorStop(1,'#13880810');
+  x.beginPath();series.forEach((s,i)=>i?x.lineTo(X(i),Y(s.p)):x.moveTo(X(i),Y(s.p)));
+  x.lineTo(X(n-1),h-B);x.lineTo(X(0),h-B);x.closePath();x.fillStyle=g;x.fill();
+  x.beginPath();series.forEach((s,i)=>i?x.lineTo(X(i),Y(s.p)):x.moveTo(X(i),Y(s.p)));
+  x.strokeStyle='#f58220';x.lineWidth=3;x.lineJoin='round';x.stroke();
+  x.setLineDash([6,5]);x.lineWidth=2;['lo','hi'].forEach((k,j)=>{x.beginPath();series.forEach((s,i)=>i?x.lineTo(X(i),Y(s[k])):x.moveTo(X(i),Y(s[k])));x.strokeStyle=j?'#138808':'#5b8def';x.stroke()});x.setLineDash([]);
+  x.fillStyle='#138808';[0,n-1].forEach(i=>{x.beginPath();x.arc(X(i),Y(series[i].p),5,0,7);x.fill()});
+}
+$('go').onclick=calc;
+document.querySelectorAll('#calculator input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')calc()}));
+addEventListener('resize',draw);
+
+/* States (Census 2011) */
+const S={'Uttar Pradesh':199812341,'Maharashtra':112374333,'Bihar':104099452,'West Bengal':91276115,'Madhya Pradesh':72626809,'Tamil Nadu':72147030,'Rajasthan':68548437,'Karnataka':61095297,'Gujarat':60439692,'Andhra Pradesh':49577103,'Odisha':41974218,'Telangana':35003674,'Kerala':33406061,'Jharkhand':32988134,'Assam':31205576,'Punjab':27743338};
+$('st').innerHTML=Object.keys(S).map(k=>`<option>${k}</option>`).join('');
+const mx=S['Uttar Pradesh'];
+$('bars').innerHTML=Object.entries(S).slice(0,10).map(([k,v])=>`<div class="bar"><span>${k}</span><div style="width:${v/mx*100}%"></div><span>${(v/1e6).toFixed(1)}</span></div>`).join('');
+function sproj(){
+  const k=$('st').value,r=+$('sg').value/100,y=Math.round(+$('sy').value);
+  if(!isFinite(y)||y<2011){$('sres').textContent='Enter a target year of 2011 or later.';return}
+  $('sres').textContent=`${k} could have about ${fmt(S[k]*Math.pow(1+r,y-2011))} people in ${y}, starting from ${fmt(S[k])} in 2011.`;
+}
+$('sgo').onclick=sproj;
+/* Weather snapshot, 16 Dec 2026 (temperatures stored in °F) */
+const WX={
+ 'Chennai':{n:84.5,c:'pc',p:4646732,d:[[84.6,72.2,15,'pc'],[84.4,72.1,10,'clear'],[84.3,73.5,10,'cloudy'],[83.7,75.1,10,'cloudy'],[83.1,73.2,10,'cloudy'],[83.1,72.1,5,'pc'],[83.1,73.3,10,'pc']]},
+ 'Delhi':{n:65.8,c:'clear',p:11034555,d:[[68.9,45.8,0,'clear'],[67.1,45.3,5,'clear'],[67.3,44.6,0,'clear'],[68.1,44.8,10,'cloudy'],[69.3,47.8,10,'cloudy'],[70.9,47.9,10,'cloudy'],[69.4,49.9,0,'clear']]},
+ 'Mumbai':{n:90.0,c:'pc',p:12442373,d:[[90.0,69.5,10,'pc'],[86.4,67.4,10,'pc'],[88.3,67.7,10,'cloudy'],[91.5,69.1,10,'pc'],[90.9,69.9,10,'cloudy'],[89.3,70.2,10,'cloudy'],[89.4,70.4,10,'cloudy']]},
+ 'Kolkata':{n:72.8,c:'clear',p:4496694,d:[[73.8,54.1,0,'clear'],[75.1,57.3,0,'clear'],[74.6,53.2,10,'pc'],[71.8,53.0,10,'pc'],[72.7,53.9,10,'cloudy'],[73.2,54.0,10,'cloudy'],[74.3,56.4,10,'cloudy']]},
+ 'Bengaluru':{n:80.5,c:'pc',p:8443675,d:[[82.8,61.3,10,'cloudy'],[82.4,60.1,10,'pc'],[81.6,61.0,10,'pc'],[79.6,62.1,10,'pc'],[78.2,62.8,10,'pc'],[80.2,59.7,10,'cloudy'],[80.8,60.3,10,'pc']]},
+ 'Hyderabad':{n:83.0,c:'pc',p:6809970,d:[[85.2,65.1,10,'pc'],[86.2,64.3,10,'cloudy'],[85.8,64.5,10,'cloudy'],[83.0,60.1,10,'cloudy'],[82.0,57.5,10,'cloudy'],[84.0,57.4,10,'cloudy'],[83.7,59.7,10,'cloudy']]}
+};
+const DAYS=['Today','Thu','Fri','Sat','Sun','Mon','Tue'],ICO={clear:'☀️',pc:'⛅',cloudy:'☁️'},TXT={clear:'Sunny',pc:'Partly sunny',cloudy:'Cloudy'};
+let wc='Chennai',deg='C';
+const T=f=>deg==='C'?Math.round((f-32)*5/9)+'°C':Math.round(f)+'°F';
+function wxDraw(){
+  const w=WX[wc],t=w.d[0],hi=(t[0]-32)*5/9,lo=(t[1]-32)*5/9;
+  const tip=t[2]>=40?'Carry an umbrella today.':lo<=12?'Cold mornings, so carry a sweater.':hi>=32?'Hot day, drink plenty of water.':hi>=26?'Warm weather, light cotton clothes are enough.':'Pleasant weather for a walk.';
+  $('chips').innerHTML=Object.keys(WX).map(k=>`<button data-c="${k}" class="${k===wc?'on':''}">${k}</button>`).join('');
+  $('wx').className='wx '+w.c;
+  $('wx').innerHTML=`<div><div style="font-size:1.25rem;font-weight:700">${wc}</div><div class="wx-t">${T(w.n)}</div><div style="font-size:1.15rem">${TXT[w.c]}</div><div class="pills"><span>High ${T(t[0])}</span><span>Low ${T(t[1])}</span><span>Rain chance ${t[2]}%</span><span>Census 2011 population ${fmt(w.p)}</span></div><p style="margin:12px 0 0">${tip}</p></div><div class="wx-ico" aria-hidden="true">${ICO[w.c]}</div>`;
+  $('fc').innerHTML=w.d.map((d,i)=>`<div class="day"><b>${DAYS[i]}</b><i aria-hidden="true">${ICO[d[3]]}</i><span>${T(d[0])}</span><small>${T(d[1])}</small><small>${d[2]}% rain</small></div>`).join('');
+  $('deg').textContent=deg==='C'?'Show °F':'Show °C';
+}
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b){wc=b.dataset.c;wxDraw()}};
+$('deg').onclick=()=>{deg=deg==='C'?'F':'C';wxDraw()};
+wxDraw();
+
+/* Disaster safety */
+const HZ={
+'Cyclone':{i:'🌀',m:[0,0,0,1,2,1,0,0,0,2,2,1],when:'Two seasons: April to June, and October to December. Tamil Nadu is hit most from October to December.',where:'East coast: Tamil Nadu, Andhra Pradesh, Odisha and West Bengal.',b:['Watch IMD warnings. Cyclones are usually forecast several days ahead.','Charge phones and power banks, and pack your go-bag.','Bring in or tie down loose things from balconies and terraces.','Know your nearest cyclone shelter. Fishermen should not go to sea.'],d:['Stay indoors, away from windows and glass doors.','Switch off mains power and gas if water enters the house.','Do not go out when it suddenly calms: it may be the eye of the storm.','Leave at once if officials order an evacuation.'],a:['Stay away from fallen power lines and loose wires.','Drink boiled or bottled water.','Do not walk or drive through flooded roads.','Go home only after officials say it is safe.']},
+'Flood':{i:'💧',m:[0,0,0,0,0,1,2,2,2,1,1,1],when:'Mostly June to September in the southwest monsoon. Chennai and the Tamil Nadu coast flood mainly from October to December.',where:'River plains, low-lying city areas and the east coast.',b:['Know the safe high-ground route from your home and workplace.','Move documents, medicines and electronics to a high shelf.','Keep a torch, power bank and drinking water ready.'],d:['Move to higher ground early. Do not wait for water to rise.','Never walk or drive through moving floodwater.','Switch off mains power. Do not touch wet switches or wires.'],a:['Do not drink tap water until it is declared safe; boil it.','Watch for snakes and dirty water in flooded rooms.','Check walls and the electrical system before you move back in.']},
+'Earthquake':{i:'🌍',m:[1,1,1,1,1,1,1,1,1,1,1,1],when:'No season. An earthquake can strike on any day and cannot be predicted.',where:'Highest in the Himalayan belt, the Northeast, Kutch and the Andaman islands. Chennai is in a moderate zone.',b:['Fix tall shelves and heavy items to walls.','Agree on safe spots at home, such as under a strong table.','Know how to switch off gas and electricity.'],d:['Drop, Cover and Hold On under a strong table. Stay away from glass.','Do not use lifts. If outdoors, move to open ground away from buildings and wires.','If you are near the coast and the shaking is long, move inland to high ground.'],a:['Expect aftershocks and be ready to drop and cover again.','Check for gas leaks, fire and damage before going back inside.','Use text messages and keep phone lines free for emergencies.']},
+'Heatwave':{i:'🔥',m:[0,0,1,2,2,1,0,0,0,0,0,0],when:'March to June, strongest in April and May.',where:'North, central and west India, plus inland Tamil Nadu and Andhra Pradesh.',b:['Keep ORS, water and light cotton clothes ready.','Plan outdoor work for early morning or evening.','Know the signs of heat stroke.'],d:['Drink water often, even if you are not thirsty. Avoid sun between noon and 3 pm.','Never leave children or pets in a parked vehicle.','Heat stroke (confusion, hot dry skin, very high temperature) is an emergency: call 108 and cool the body with wet cloths.'],a:['Keep drinking fluids and rest in shade.','Check on elderly neighbours and people living alone.']},
+'Landslide':{i:'⛰️',m:[0,0,0,0,0,1,2,2,2,1,0,0],when:'June to September, after days of heavy monsoon rain.',where:'Himalayan states, the Northeast and the Western Ghats (Kerala, Karnataka, Nilgiris).',b:['Avoid building or living at the foot of steep slopes.','Learn the warning signs: new cracks, tilting trees, muddy streams.'],d:['Move away from the slope, not down the valley, if you hear a rumble.','Avoid hill roads and river banks during heavy rain.','Leave early if officials advise it.'],a:['Stay out of the slide area; more slides can follow.','Report broken roads and trapped people to 112.']},
+'Tsunami':{i:'🌊',m:[1,1,1,1,1,1,1,1,1,1,1,1],when:'No season. Caused by large undersea earthquakes, and can reach the coast within minutes to hours.',where:'East coast and the Andaman and Nicobar islands (the 2004 tsunami hit Tamil Nadu).',b:['Learn the high ground or inland route from the beach.','Follow official warning sirens and messages.'],d:['If shaking is strong or long, or the sea suddenly pulls back, go to high ground at once. Do not wait for an official warning.','Move far inland or to an upper floor of a strong building.','Stay away from the beach to watch.'],a:['Waves can keep coming for hours. Stay away until officials say it is safe.','Do not drink well water until it is tested.']}
+};
+let hzc='Cyclone';
+function hzDraw(){
+  const h=HZ[hzc],cur=new Date().getMonth();
+  $('hz').innerHTML=Object.keys(HZ).map(k=>`<button data-h="${k}" class="${k===hzc?'on':''}">${HZ[k].i} ${k}</button>`).join('');
+  const li=a=>'<ul>'+a.map(t=>`<li>${t}</li>`).join('')+'</ul>';
+  const flat=h.m.every(v=>v===1);
+  $('hzc').innerHTML=`<h3>${h.i} ${hzc}</h3><p><b>When:</b> ${h.when}<br><b>Where:</b> ${h.where}</p><div class="mon">${h.m.map((v,i)=>`<span class="l${v} ${i===cur?'now':''}">${MON[i]}</span>`).join('')}</div><p class="hint">${flat?'Every month carries the same risk.':'Darker months have a higher chance.'} The outlined month is this month.</p><div class="steps"><div><b>Before</b>${li(h.b)}</div><div><b>During</b>${li(h.d)}</div><div><b>After</b>${li(h.a)}</div></div>`;
+}
+$('hz').onclick=e=>{const b=e.target.closest('button');if(b){hzc=b.dataset.h;hzDraw()}};
+hzDraw();
+const BAG=['Drinking water for 3 days','Torch and spare batteries','Power bank and charged phone','ORS packets and your regular medicines','First-aid kit','Copies of ID and documents in a waterproof cover','Cash in small notes','Dry food: biscuits, nuts, dates','Whistle','Warm clothes or a light blanket'];
+$('bag').innerHTML=BAG.map((t,i)=>`<label><input type="checkbox" data-i="${i}">${t}</label>`).join('');
+$('bag').onchange=()=>{const n=document.querySelectorAll('#bag input:checked').length;$('bagn').textContent=n+' of '+BAG.length+' packed'};
+$('bagn').textContent='0 of '+BAG.length+' packed';
+
+/* Act-now guide */
+const NOW={
+'Flood at home':['Move to an upper floor or the roof. Do not go into a closed attic.','Switch off mains power only if you can reach the switch while standing dry.','Take your go-bag, phone, power bank and medicines.','Call 112 and give your exact address and a landmark.','Signal with a torch, whistle or bright cloth. Do not enter the water.'],
+'Car in floodwater':['Do not drive into water. Even about 60 cm of moving water can carry a car away.','If the car stalls, leave it at once and move to higher ground.','If water is rising inside: unbuckle, open or break a window, and climb out onto the roof.','Call 112 once you are safe.'],
+'Earthquake shaking':['Drop, Cover and Hold On under a strong table. Stay where you are until the shaking stops.','Keep away from windows, mirrors and heavy furniture. In bed, cover your head with a pillow.','Outdoors, move to open ground away from buildings, poles and wires. In a vehicle, stop away from bridges and wires.','After it stops, use the stairs, never the lift. Expect aftershocks.','Near the coast and after long shaking, go inland or uphill straight away.'],
+'Cyclone or storm outside':['Get into the nearest strong building. A weak shed or tin roof is not safe.','Stay away from trees, hoardings, electric poles and the sea.','In a vehicle, stop in an open area away from trees and wires and stay inside.','Do not go out in a sudden calm. It may be the eye of the storm.'],
+'Heat stroke':['Call 108 right away.','Move the person to shade or a cool room and loosen tight clothes.','Cool the body with wet cloths and a fan, especially neck, armpits and groin.','If they are awake, give small sips of water or ORS. Give nothing by mouth if they are unconscious.'],
+'No power or network':['Send SMS instead of calling. Texts often go through when calls fail.','Save battery: low brightness, airplane mode between checks.','Listen to All India Radio or a battery radio for official updates.','Go to the meeting place you agreed with your family.'],
+'Trapped under debris':['Do not light a match or lighter; there may be gas.','Cover your mouth with cloth to avoid dust.','Tap on a pipe or wall, or blow a whistle. Shouting wastes energy and breath.','Stay calm and save your phone battery for calling 112.']
+};
+let nowk='Flood at home';
+function nowDraw(){
+  $('nowc').innerHTML=Object.keys(NOW).map(k=>`<button data-n="${k}" class="${k===nowk?'on':''}">${k}</button>`).join('');
+  $('nowd').innerHTML=`<h3>${nowk}</h3><ol>${NOW[nowk].map(t=>`<li>${t}</li>`).join('')}</ol>`;
+}
+$('nowc').onclick=e=>{const b=e.target.closest('button');if(b){nowk=b.dataset.n;nowDraw()}};
+nowDraw();
+const FA=[['Heavy bleeding','Press firmly on the wound with a clean cloth. Do not remove it; add more cloth on top and keep pressing. Raise the limb and call 108.'],['Not breathing','Call 108. If you know how, push hard and fast in the centre of the chest, about 100 to 120 times a minute, until help arrives.'],['Drowning','Reach or throw something to the person. Do not jump in yourself. Once out, call 108 and start chest compressions if they are not breathing.'],['Burns','Cool the burn under running tap water for 20 minutes. No ice, toothpaste or oil.'],['Broken bone','Keep the person still. Do not straighten the limb. Support it with padding and call 108.'],['Electric shock','Switch off the power first. Do not touch the person until it is off. Use a dry wooden stick if you must move a wire.'],['Snake bite','Keep the person calm and still, keep the bitten limb still, and go to a hospital at once. Do not cut, suck or tie the wound tightly.']];
+$('fa').innerHTML=FA.map(([t,x])=>`<p><b>${t}.</b> ${x}</p>`).join('');
+$('nev').innerHTML=['Walk or drive through floodwater.','Touch fallen wires or wet electrical switches.','Shelter under trees, hoardings or in weak sheds.','Use a lift in an earthquake or when the power may fail.','Light a flame if you smell gas.','Ignore an evacuation order because “it was fine last time”.','Forward unverified rumours. Check IMD, NDMA or your state government first.'].map(t=>`<li>${t}</li>`).join('');
+const PL=['fp1','fp2','fp3','fp4'];
+function planDraw(){const v=PL.map(id=>$(id).value.trim());$('plan').textContent=v.some(Boolean)?`Meet near home: ${v[0]||'not set'}\nMeet outside the area: ${v[1]||'not set'}\nContact outside the city: ${v[2]||'not set'}\nMedical needs: ${v[3]||'none listed'}`:'Fill in the boxes above to build your plan.';try{localStorage.setItem('fp',JSON.stringify(v))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem('fp')||'[]');PL.forEach((id,i)=>{$(id).value=s[i]||''})}catch(e){}
+PL.forEach(id=>$(id).addEventListener('input',planDraw));planDraw();
+
+/* Insights */
+const HIST=[[1951,361.1],[1961,439.2],[1971,548.2],[1981,683.3],[1991,846.4],[2001,1028.7],[2011,1210.9]];
+$('hist').innerHTML=HIST.map(([y,v],i)=>`<div class="bar hb"><span>${y}</span><div style="width:${v/1210.9*100}%"></div><span>${v} M${i?' (+'+((v/HIST[i-1][1]-1)*100).toFixed(1)+'%)':''}</span></div>`).join('');
+function ageView(y,end){
+  const t=Math.min(1,Math.max(0,(y-2025)/25)),a=24.5-6.5*t,c=7+8*t,b=100-a-c;
+  $('agey').textContent=y;
+  $('age').innerHTML=`<span style="flex:${a};background:#f58220">${a.toFixed(0)}%</span><span style="flex:${b};background:#138808">${b.toFixed(0)}%</span><span style="flex:${c};background:#5b3a9a">${c.toFixed(0)}%</span>`;
+  $('agen').innerHTML=`Aged 0–14: <b>${short(end*a/100)}</b><br>Aged 15–64: <b>${short(end*b/100)}</b><br>Aged 65 and over: <b>${short(end*c/100)}</b><br>Dependency ratio: <b>${((a+c)/b*100).toFixed(0)}</b> dependants per 100 working-age people`;
+  const ch=y>=2025?1416.1e6*Math.pow(.9975,y-2025):0;
+  $('cmp').innerHTML=ch?`In ${y}, India has about <b>${short(end)}</b> and China about <b>${short(ch)}</b>. India would have <b>${((end/ch-1)*100).toFixed(0)}%</b> more people.`:'Choose a target year of 2025 or later to compare.';
+}
+calc();sproj();
+</script>
+</body>
+</html>
